@@ -379,6 +379,130 @@ def build_slide_4_architecture_html(
     """
 
 
+def build_slide_6_rom_clamping_html(title: str, subtitle: str, speaker: str, slide_index: int, total_slides: int) -> str:
+    """Renders Slide 6 with a clean 2-column split: Left Math Cards, Right Biomechanical Rules Table."""
+    kicker = "FOUNDATIONS OF DATA SCIENCE &bull; FINAL EVALUATION"
+    if speaker:
+        kicker += f" &bull; SPEAKER: {speaker.upper()}"
+    badge = f"Slide {slide_index:02d} / {total_slides:02d}"
+
+    return f"""
+    <section class="slide slide-6">
+      <div class="slide-header">
+        <div class="slide-title-group">
+          <div class="slide-kicker">{kicker}</div>
+          <h2 class="slide-title">{title}</h2>
+          <div class="slide-title-bar"></div>
+          {f'<div class="slide-subtitle">{subtitle}</div>' if subtitle else ''}
+        </div>
+        <div class="slide-badge">{badge}</div>
+      </div>
+      <div class="slide-body">
+        <div class="split-s6">
+          <!-- LEFT COLUMN: THE MATH -->
+          <div class="split-col-math">
+            <!-- Card 1: tanh RoM Clamping Formula -->
+            <div class="math-card">
+              <div class="card-kicker">1. DIFFERENTIABLE RoM CLAMPING</div>
+              <div class="card-title">Hyperbolic-Tangent Joint Limits</div>
+              <div class="slide-math highlight-eq">
+                <strong>&theta;</strong><sub>j</sub><sup>clamp</sup> = <strong>&mu;</strong><sub>j</sub> + <strong>&Delta;</strong><sub>j</sub> &odot; tanh<span class="paren">(</span><span class="frac"><span class="frac-num"><strong>&theta;</strong><sub>j</sub> &minus; <strong>&mu;</strong><sub>j</sub></span><span class="frac-denom"><strong>&Delta;</strong><sub>j</sub> &middot; &tau; + &epsilon;</span></span><span class="paren">)</span>
+              </div>
+              <div class="math-subtext">
+                <span><strong>&mu;</strong><sub>j</sub> = &frac12;(<strong>&theta;</strong><sub>j</sub><sup>max</sup> + <strong>&theta;</strong><sub>j</sub><sup>min</sup>) &nbsp;&bull;&nbsp; <strong>&Delta;</strong><sub>j</sub> = &frac12;(<strong>&theta;</strong><sub>j</sub><sup>max</sup> &minus; <strong>&theta;</strong><sub>j</sub><sup>min</sup>)</span>
+              </div>
+              <div class="card-bullet">
+                Smooth <i>C</i><sup>&infin;</sup> bounding replaces rigid min-max clipping; preserves non-zero gradients everywhere for gradient descent.
+              </div>
+            </div>
+
+            <!-- Card 2: Safe Small-Angle Taylor Formula -->
+            <div class="math-card">
+              <div class="card-kicker">2. GRADIENT STABILITY SAFEGUARD</div>
+              <div class="card-title">Piecewise Taylor Angle Extraction (c = cos &theta;)</div>
+              <div class="slide-math highlight-eq piecewise-box">
+                <table class="cases-table">
+                  <tr>
+                    <td class="cases-brace" rowspan="2">&theta; = &#123;</td>
+                    <td class="cases-expr">sgn(s) &middot; arccos(c),</td>
+                    <td class="cases-cond">if c &le; 0.9995 &nbsp;(&theta; &ge; 1.8&deg;)</td>
+                  </tr>
+                  <tr>
+                    <td class="cases-expr">s &middot; <span class="paren">(</span>1 + <span class="frac"><span class="frac-num">1 &minus; c</span><span class="frac-denom">3</span></span><span class="paren">)</span>,</td>
+                    <td class="cases-cond">if c &gt; 0.9995 &nbsp;(&theta; &lt; 1.8&deg;)</td>
+                  </tr>
+                </table>
+              </div>
+              <div class="card-bullet">
+                Smooth <i>C</i><sup>1</sup> Taylor expansion bypasses the 1/&radic;(1&minus;c<sup>2</sup>) &rarr; 1/0 gradient singularity of arccos at 0&deg;, eliminating NaN crashes for straight fingers.
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: THE BIOMECHANICAL RULES -->
+          <div class="split-col-rules">
+            <div class="rules-card">
+              <div>
+                <div class="card-kicker">CLINICAL ORTHOPEDIC CONSTRAINTS</div>
+                <div class="card-title">21-Joint Anatomical Range-of-Motion Limits</div>
+                <table class="slide-table rom-table">
+                  <thead>
+                    <tr>
+                      <th>Joint Group</th>
+                      <th>Flex / Ext (r<sub>x</sub>)</th>
+                      <th>Twist (r<sub>y</sub>)</th>
+                      <th>Abd / Add (r<sub>z</sub>)</th>
+                      <th>Biomechanical Rule</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Thumb Ray</strong> (1&ndash;4)</td>
+                      <td>[&minus;15&deg;, +80&deg;]</td>
+                      <td>[&minus;15&deg;, +35&deg;]</td>
+                      <td>[&minus;45&deg;, +25&deg;]</td>
+                      <td>Saddle circumduction</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Knuckles MCP</strong> (6,10,14,18)</td>
+                      <td>[&minus;15&deg;, +90&deg;]</td>
+                      <td>[&minus;5&deg;, +5&deg;]</td>
+                      <td>[&minus;20&deg;, +20&deg;]</td>
+                      <td>Condyloid 2-DoF</td>
+                    </tr>
+                    <tr class="highlight-row">
+                      <td><strong>Finger PIP</strong> (7,11,15,19)</td>
+                      <td><span class="badge-mint">[0&deg;, +110&deg;]</span></td>
+                      <td>[&minus;2&deg;, +2&deg;]</td>
+                      <td>[&minus;2&deg;, +2&deg;]</td>
+                      <td><strong>Pure hinge &bull; Zero hyperextension</strong></td>
+                    </tr>
+                    <tr class="highlight-row">
+                      <td><strong>Finger DIP</strong> (8,12,16,20)</td>
+                      <td><span class="badge-mint">[0&deg;, +80&deg;]</span></td>
+                      <td>[&minus;2&deg;, +2&deg;]</td>
+                      <td>[&minus;2&deg;, +2&deg;]</td>
+                      <td><strong>Pure hinge &bull; Zero hyperextension</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="guarantee-pill">
+                <span class="pill-dot"></span>
+                <span><strong>Clinical Guarantee:</strong> Locks PIP/DIP joints strictly to &ge; 0&deg; flexion &mdash; eliminates backward finger bending under severe occlusion (100% biomechanical validity).</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footer-title">Constrained Graph Kinematics: Biomechanical Range-of-Motion for Occluded Hand Gesture Telemetry</span>
+        <span class="footer-authors">Abhishekh Verma &bull; Bhavya &bull; Vrushank &bull; Kapish</span>
+      </div>
+    </section>
+    """
+
+
 def build_slide_7_theorem_html(title: str, subtitle: str, speaker: str, slide_index: int, total_slides: int) -> str:
     """Renders Slide 7 with hierarchical traversal and a dedicated Theorem 1 proof card."""
     kicker = "FOUNDATIONS OF DATA SCIENCE &bull; FINAL EVALUATION"
@@ -471,6 +595,10 @@ def build_slide_html_from_section(slide_md: str, slide_index: int, total_slides:
         img_p = ROOT_DIR / "results" / "figures" / "fig0_block_diagram.png"
         b64 = base64.b64encode(img_p.read_bytes()).decode("ascii") if img_p.exists() else ""
         return build_slide_4_architecture_html(title_html, subtitle, speaker, slide_index, total_slides, b64)
+
+    # Slide 6: Dedicated RoM Clamping & Biomechanical Rules 2-column layout
+    if slide_index == 6:
+        return build_slide_6_rom_clamping_html(title_html, subtitle, speaker, slide_index, total_slides)
 
     # Slide 7: Differentiable Forward Kinematics & Theorem 1 Proof
     if slide_index == 7:
@@ -905,6 +1033,161 @@ def main() -> None:
     padding: 10px 16px;
     margin: 6px 0;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 15px rgba(245, 158, 11, 0.10);
+  }}
+
+  /* Slide 6: Dedicated RoM Clamping 2-Column Layout */
+  .split-s6 {{
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+    margin-top: 8px;
+  }}
+  .split-col-math {{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }}
+  .split-col-rules {{
+    display: flex;
+    flex-direction: column;
+  }}
+  .math-card, .rules-card {{
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 10px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }}
+  .rules-card {{
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }}
+  .card-kicker {{
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #f59e0b;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }}
+  .card-title {{
+    font-size: 10.2pt;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 5px;
+  }}
+  .highlight-eq {{
+    background: rgba(2, 6, 23, 0.85);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin: 4px 0;
+    color: #67e8f9;
+    font-size: 9.2pt;
+    text-align: center;
+  }}
+  .math-subtext {{
+    font-size: 7.4pt;
+    color: #94a3b8;
+    text-align: center;
+    margin: 2px 0 5px 0;
+  }}
+  .card-bullet {{
+    font-size: 7.8pt;
+    color: #cbd5e1;
+    line-height: 1.35;
+    border-left: 2px solid #3b82f6;
+    padding-left: 8px;
+    margin-top: 4px;
+  }}
+  .piecewise-box {{
+    padding: 4px 8px;
+  }}
+  .cases-table {{
+    border-collapse: collapse;
+    margin: 0 auto;
+    font-size: 8.2pt;
+    border: none;
+  }}
+  .cases-table td {{
+    padding: 2px 6px;
+    border: none !important;
+    background: transparent !important;
+  }}
+  .cases-brace {{
+    font-size: 18pt;
+    font-weight: 300;
+    color: #f59e0b;
+    vertical-align: middle;
+  }}
+  .cases-expr {{
+    text-align: left;
+    color: #67e8f9;
+    font-weight: 600;
+  }}
+  .cases-cond {{
+    text-align: left;
+    color: #94a3b8;
+    font-size: 7.4pt;
+  }}
+  .rom-table {{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.6pt;
+    margin-top: 4px;
+  }}
+  .rom-table th {{
+    background: rgba(30, 41, 59, 0.8);
+    color: #f8fafc;
+    font-weight: 600;
+    padding: 5px 8px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  }}
+  .rom-table td {{
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+  }}
+  .highlight-row {{
+    background: rgba(16, 185, 129, 0.09) !important;
+  }}
+  .highlight-row td {{
+    color: #ffffff !important;
+  }}
+  .badge-mint {{
+    background: rgba(16, 185, 129, 0.25);
+    color: #34d399;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    display: inline-block;
+  }}
+  .guarantee-pill {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-top: 8px;
+    font-size: 7.6pt;
+    color: #a7f3d0;
+    line-height: 1.3;
+  }}
+  .pill-dot {{
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 6px #10b981;
+    flex-shrink: 0;
   }}
   .theorem-kicker {{
     font-size: 8pt;

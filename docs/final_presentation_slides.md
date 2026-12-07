@@ -115,24 +115,29 @@
 
 ### Singularity-Free $\text{SO}(3)$ Mapping & Differentiable Hyperbolic-Tangent Joint Limits
 
-* **1. Continuous 6D-to-$\text{SO}(3)$ Mapping via Gram-Schmidt (`rot6d_to_matrix`):**
-  * Quaternions suffer antipodal ambiguity ($q \equiv -q$), creating topological discontinuities during gradient descent; Euler angles suffer gimbal lock and periodicity singularities ($-\pi \equiv +\pi$).
-  * The network predicts 6 unconstrained scalars $\mathbf{d}_j = [\mathbf{a}_{j,1}, \mathbf{a}_{j,2}] \in \mathbb{R}^6$ per joint, mapped continuously onto $\text{SO}(3)$ with $\det(\mathbf{R}_j) = +1$:
-    $$\mathbf{b}_1 = \frac{\mathbf{a}_1}{\|\mathbf{a}_1\|_2}, \quad \mathbf{b}_2 = \frac{\mathbf{a}_2 - (\mathbf{b}_1 \cdot \mathbf{a}_2)\mathbf{b}_1}{\|\mathbf{a}_2 - (\mathbf{b}_1 \cdot \mathbf{a}_2)\mathbf{b}_1\|_2}, \quad \mathbf{b}_3 = \mathbf{b}_1 \times \mathbf{b}_2, \quad \mathbf{R}_j = \begin{bmatrix} \mathbf{b}_1 & \mathbf{b}_2 & \mathbf{b}_3 \end{bmatrix} \in \text{SO}(3)$$
-* **2. Differentiable Anatomical Range-of-Motion (RoM) Clamping (`BiomechanicalRoMClamper`):**
-  * Extracts local Euler angles $\boldsymbol{\theta}_j = [\theta_{j,x}^{\text{flex}}, \theta_{j,y}^{\text{twist}}, \theta_{j,z}^{\text{abd}}]^\top$ using a $C^1$-smooth small-angle expansion (`_safe_angle_from_sin_cos`), avoiding the infinite gradient of $\arccos$ near $\theta = 0$.
-  * Clamps each angle into physiological intervals $[\boldsymbol{\theta}_j^{\min}, \boldsymbol{\theta}_j^{\max}]$ using smooth hyperbolic tangent ($\tanh$):
-    $$\boldsymbol{\theta}_j^{\text{clamp}} = \boldsymbol{\mu}_j + \boldsymbol{\Delta}_j \odot \tanh\!\left(\frac{\boldsymbol{\theta}_j - \boldsymbol{\mu}_j}{\boldsymbol{\Delta}_j \cdot \tau + \epsilon}\right), \quad \boldsymbol{\mu}_j = \frac{\boldsymbol{\theta}_j^{\min} + \boldsymbol{\theta}_j^{\max}}{2}, \quad \boldsymbol{\Delta}_j = \frac{\boldsymbol{\theta}_j^{\max} - \boldsymbol{\theta}_j^{\min}}{2}$$
+* **Left Column: Mathematical Formulations & Gradient Stability**
+  * **1. Differentiable Hyperbolic-Tangent RoM Clamping:**
+    $$\boldsymbol{\theta}_j^{\text{clamp}} = \boldsymbol{\mu}_j + \boldsymbol{\Delta}_j \odot \tanh\!\left(\frac{\boldsymbol{\theta}_j - \boldsymbol{\mu}_j}{\boldsymbol{\Delta}_j \cdot \tau + \epsilon}\right)$$
+    $$\boldsymbol{\mu}_j = \frac{\boldsymbol{\theta}_j^{\max} + \boldsymbol{\theta}_j^{\min}}{2}, \quad \boldsymbol{\Delta}_j = \frac{\boldsymbol{\theta}_j^{\max} - \boldsymbol{\theta}_j^{\min}}{2}$$
+    * Replaces non-differentiable rigid cutoffs with smooth $C^\infty$ bounding; guarantees non-zero gradients everywhere for gradient descent.
+  * **2. Gradient Stability Safeguard ($C^1$ Small-Angle Taylor Expansion):**
+    $$\theta = \begin{cases} \text{sgn}(s)\arccos(c), & c \le 0.9995 \\ s\left(1 + \frac{1-c}{3}\right), & c > 0.9995 \end{cases}$$
+    * Smooth $C^1$ Taylor expansion avoids the $\frac{1}{\sqrt{1-c^2}} \to \frac{1}{0}$ gradient singularity of $\arccos$ at $\theta = 0^\circ$, eliminating NaN crashes for straight fingers.
+
+* **Right Column: Clinical Orthopedic Limits & Anatomical Validity**
+  * **21-Joint Anatomical Range-of-Motion Limits:**
 
 | Anatomical Joint Group | Joint Indices | Flexion / Extension ($r_x$) | Axial Twist ($r_y$) | Abduction / Adduction ($r_z$) | Biomechanical Rule |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Thumb Ray** | $1, 2, 3, 4$ | $[-15^\circ, +80^\circ]$ (MCP $[0^\circ, 60^\circ]$, IP $[-10^\circ, 80^\circ]$) | $[-15^\circ, +35^\circ]$ | $[-45^\circ, +25^\circ]$ | Saddle joint circumduction |
+| **Thumb Ray** | $1, 2, 3, 4$ | $[-15^\circ, +80^\circ]$ | $[-15^\circ, +35^\circ]$ | $[-45^\circ, +25^\circ]$ | Saddle joint circumduction |
 | **Finger MCP Knuckles** | $6, 10, 14, 18$ | $[-15^\circ, +90^\circ]$ | $[-5^\circ, +5^\circ]$ | $[-20^\circ, +20^\circ]$ | Condyloid 2-DoF articulation |
-| **Finger PIP Joints** | $7, 11, 15, 19$ | $[0^\circ, +110^\circ]$ | $[-2^\circ, +2^\circ]$ | $[-2^\circ, +2^\circ]$ | Pure hinge; **Zero hyperextension** |
-| **Finger DIP Joints** | $8, 12, 16, 20$ | $[0^\circ, +80^\circ]$ | $[-2^\circ, +2^\circ]$ | $[-2^\circ, +2^\circ]$ | Pure hinge; **Zero hyperextension** |
+| **Finger PIP Joints** | $7, 11, 15, 19$ | **$[0^\circ, +110^\circ]$** | $[-2^\circ, +2^\circ]$ | $[-2^\circ, +2^\circ]$ | **Pure hinge; Zero hyperextension** |
+| **Finger DIP Joints** | $8, 12, 16, 20$ | **$[0^\circ, +80^\circ]$** | $[-2^\circ, +2^\circ]$ | $[-2^\circ, +2^\circ]$ | **Pure hinge; Zero hyperextension** |
+
+  * **Clinical Guarantee:** Locks PIP/DIP joints strictly to $\ge 0^\circ$ flexion &mdash; eliminates backward finger bending under severe occlusion ($100\%$ biomechanical validity).
 
 #### Speaker Script — Slide 6
-* **Abhishekh (0:00–1:05):** "Slide 6 details our mathematical representation of 3D rotations and joint constraints in `models/kinematics.py`. Conventional trackers either predict Euler angles—which suffer from gimbal lock—or unit quaternions, which have antipodal ambiguity where $+q$ and $-q$ represent the same orientation, creating artificial gradient cliffs during neural training. Following Zhou et al., our network predicts 6 unconstrained numbers per joint. We apply Gram-Schmidt orthogonalization to construct a valid 3-by-3 rotation matrix in $\text{SO}(3)$ differentiably. Next, our `BiomechanicalRoMClamper` extracts local flexion, twist, and abduction angles using a $C^1$-smooth small-angle Taylor expansion near zero, completely avoiding the infinite gradient singularity of inverse cosine functions. We then pass these angles through a scaled hyperbolic tangent function that smoothly confines each joint to its biological range of motion. For instance, the PIP and DIP finger joints are strictly constrained to positive flexion, making dorsal hyperextension mathematically impossible."
+* **Abhishekh (0:00–1:05):** "Slide 6 details our mathematical formulation of 3D rotations and anatomical constraints in `models/kinematics.py`. Conventional hand trackers predict Euler angles—which suffer from gimbal lock—or unit quaternions, which have antipodal ambiguity where $+q$ and $-q$ represent the same orientation, creating artificial gradient cliffs during neural training. Following Zhou et al., our network predicts 6 unconstrained numbers per joint, and we use Gram-Schmidt orthogonalization to construct a valid 3-by-3 rotation matrix in $\text{SO}(3)$ differentiably. Next, to stop fingers from bending backward in biologically impossible shapes under occlusion, we clamp each joint's Euler angles with a smooth hyperbolic tangent function ($\tanh$). Unlike a hard min-max cutoff that kills gradients, $\tanh$ provides smooth, non-zero derivatives everywhere. To extract these angles safely from rotation matrices, when a finger is completely straight at zero degrees, standard inverse cosine has an infinite gradient that would crash backpropagation with NaNs. We use a smooth second-order Taylor expansion within 1.8 degrees of straight, guaranteeing exact gradient stability of 1.0. As shown in the table on the right, this strictly locks the PIP and DIP finger hinges to zero hyperextension."
 
 ---
 
